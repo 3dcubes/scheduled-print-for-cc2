@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CC2 Print">
+<meta name="theme-color" content="#0b0e14">
+<title>Scheduled Print for CC2</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#0b0e14; --card:#141923; --card2:#1c2230; --card3:#242b3b; --line:#ffffff10; --text:#f1f4f9; --mute:#8a93a6; --soft:#b7c0d1;
+    --accent:#3263ff; --accent2:#1fb6f2; --ok:#38d996; --warn:#ffb547; --bad:#ff5f6d;
+    --sun1:#ff9a4d; --sun2:#e2507a; --sun3:#6b4bd8;
+    --r:22px; --tab:64px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  #slots{margin-top:10px;display:grid;gap:8px}
+  .slotrow{display:flex;align-items:center;gap:10px;font-size:14px}
+  .slotrow .sw{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #ffffff30}
+  .slotrow .lbl{flex:none;width:74px;color:var(--soft)} .slotrow .arrow{color:var(--mute)}
+  .slotrow select{flex:1;min-width:0}
+  .hint{font-size:11.5px;color:var(--mute);font-weight:450}
+  .vid{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  .vid:first-child{border-top:0} .vid a{color:var(--text);text-decoration:none;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vid span{color:var(--mute);flex:none}
+  html{background:var(--bg)}
+  body{margin:0;color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+       background:radial-gradient(1200px 500px at 50% -200px,#1a2340 0%,transparent 70%),var(--bg);min-height:100vh;
+       padding:env(safe-area-inset-top) 0 calc(var(--tab) + 24px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+  .wrap{max-width:1100px;margin:0 auto;padding:12px 14px}
+  .banner{background:#2b2410;border:1px solid #5a4716;color:#ffd77a;border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:12px}
+
+  /* top bar */
+  header{display:flex;align-items:center;gap:12px;margin:6px 2px 14px}
+  .logo{width:42px;height:42px;border-radius:11px;flex:none;box-shadow:0 6px 18px #3263ff50}
+  .cam .off{background:radial-gradient(420px 260px at 50% 70%,#24345f,#0d1118 70%)}
+  .cam .off img{position:absolute;inset:0;margin:auto;height:86%;width:auto;max-width:92%;object-fit:contain;filter:drop-shadow(0 14px 24px #000a)}
+  .cam .off span{position:absolute;bottom:12px;right:14px;font-size:12px;color:var(--soft)}
+  header h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.3px}
+  header .sub{color:var(--mute);font-size:12.5px;display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px #ff5f6d30;flex:none}
+  .dot.on{background:var(--ok);box-shadow:0 0 0 3px #38d99630}
+
+  /* layout */
+  .cols{display:grid;gap:14px}
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  @media (min-width:900px){
+    .cols{grid-template-columns:1.15fr 1fr;align-items:start}
+    .tabbar{display:none!important}
+    body{padding-bottom:30px}
+    [data-tab]{display:flex!important}
+  }
+  @media (max-width:899px){
+    [data-tab]{display:none}
+    body.t-print [data-tab~="print"], body.t-sched [data-tab~="sched"], body.t-files [data-tab~="files"]{display:flex}
+    .cols{display:block}.col{gap:14px}
+    .col + .col{margin-top:14px}
+  }
+  section[data-tab]{flex-direction:column;gap:14px}
+
+  .card{background:linear-gradient(180deg,#171d29,var(--card));border:1px solid var(--line);border-radius:var(--r);padding:16px;
+        box-shadow:0 10px 30px #0006}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--mute);margin:0 0 12px;font-weight:650;
+           display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+  /* hero: camera + live status */
+  .hero{padding:0;overflow:hidden}
+  .cam{position:relative;background:#000;aspect-ratio:16/9;overflow:hidden}
+  .cam img{width:100%;height:100%;object-fit:cover;display:block}
+  .cam .off{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;background:#0d1118}
+  .live{position:absolute;top:12px;left:12px;display:flex;gap:6px}
+  .chip{font-size:11.5px;font-weight:650;padding:5px 9px;border-radius:999px;background:#000a;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+        border:1px solid #ffffff1a;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .chip i{width:7px;height:7px;border-radius:50%;background:var(--bad);display:block}
+  .chip.rec i{background:#ff4d4d;animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .now{padding:16px}
+  .nowtop{display:flex;gap:14px;align-items:center}
+  .nowthumb{width:64px;height:64px;border-radius:14px;background:var(--card2);object-fit:contain;flex:none;border:1px solid var(--line)}
+  .st-main{font-size:20px;font-weight:720;letter-spacing:-.3px}
+  .st-file{color:var(--mute);font-size:13px;word-break:break-word;margin-top:2px}
+  .pctbig{margin-left:auto;font-size:30px;font-weight:760;letter-spacing:-1px}
+  .pctbig small{font-size:15px;color:var(--mute);font-weight:600}
+  .prog{height:10px;border-radius:6px;background:var(--card3);overflow:hidden;margin:14px 0 8px}
+  .prog i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s}
+  .eta{display:flex;justify-content:space-between;color:var(--soft);font-size:12.5px}
+  .temps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
+  .tile{background:var(--card2);border-radius:16px;padding:10px 12px;border:1px solid var(--line)}
+  .tile .k{color:var(--mute);font-size:11.5px;display:flex;align-items:center;gap:5px}
+  .tile .v{font-weight:700;font-size:18px;margin-top:3px}
+  .tile .v small{color:var(--mute);font-weight:500;font-size:11.5px;display:block;margin-top:1px}
+  .tbar{height:4px;border-radius:2px;background:var(--card3);margin-top:7px;overflow:hidden}
+  .tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb547,#ff5f6d);transition:width .6s}
+
+  /* buttons */
+  .btns{display:flex;gap:8px;margin-top:14px}
+  button{font:inherit;border:0;border-radius:14px;padding:12px 14px;font-weight:650;color:var(--text);background:var(--card3);cursor:pointer;
+         transition:transform .1s,filter .15s}
+  button:hover{filter:brightness(1.12)}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.45;cursor:default}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 18px #3263ff40}
+  button.sun{background:linear-gradient(135deg,var(--sun1),var(--sun2));color:#fff;box-shadow:0 6px 18px #e2507a40}
+  button.danger{background:#3a1a22;color:#ff9aa5}
+  .btns button{flex:1}
+  button.power{width:100%;margin-top:8px;background:var(--card2);color:var(--soft)}
+  button.power.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+
+  /* canvas spools */
+  .trays{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .tray{text-align:center;padding:4px 0}
+  .spool{width:54px;height:54px;border-radius:50%;margin:0 auto 8px;position:relative;display:grid;place-items:center;
+         box-shadow:inset 0 0 0 5px #0006,0 4px 12px #0007}
+  .spool::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--card);box-shadow:0 0 0 3px #ffffff22}
+  .tray.active .spool{outline:3px solid var(--accent);outline-offset:3px}
+  .tray .n{font-size:12.5px;font-weight:650}
+  .tray .t{font-size:11px;color:var(--mute)}
+
+  /* schedule */
+  .sched{position:relative;overflow:hidden;border-color:#ffffff14;
+         background:radial-gradient(500px 220px at 100% 0%,#e2507a33,transparent 60%),radial-gradient(400px 200px at 0% 0%,#ff9a4d26,transparent 60%),linear-gradient(180deg,#1a1726,#151826)}
+  .shead{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .shead .big{font-size:34px;font-weight:760;letter-spacing:-1px;line-height:1}
+  .shead .lbl{color:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.9px;font-weight:650}
+  .shead .tog{margin-left:auto}
+  #nextRun{color:var(--soft);font-size:13px;margin-bottom:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0}
+  .row+.row{border-top:1px solid #ffffff0d}
+  .row label{color:#d5dbe7}
+  select,input[type=time]{font:inherit;background:#0006;color:var(--text);border:1px solid #ffffff1a;border-radius:12px;padding:10px 12px;color-scheme:dark}
+  select{width:100%}
+  input[type=time]{font-size:16px;font-weight:650}
+  .seg{display:inline-flex;background:#0006;border-radius:12px;padding:3px;border:1px solid #ffffff12}
+  .seg button{padding:7px 16px;border-radius:9px;background:none;color:var(--mute);box-shadow:none}
+  .seg button.on{background:linear-gradient(135deg,var(--sun1),var(--sun2));color:#fff}
+  .tog{width:52px;height:31px;border-radius:16px;background:#3a4150;position:relative;flex:none;transition:.2s;cursor:pointer}
+  .tog::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px #0005}
+  .tog.on{background:var(--ok)}.tog.on::after{left:24px}
+  .chosen{display:flex;gap:12px;align-items:center;background:#0005;border:1px solid #ffffff12;border-radius:16px;padding:10px;margin-top:10px}
+  .chosen img{width:60px;height:60px;border-radius:12px;background:#0b0d11;object-fit:contain;flex:none}
+  details.how{margin-top:10px;font-size:12.5px;color:var(--soft)}
+  details.how summary{cursor:pointer;color:var(--mute);list-style:none}
+  details.how summary::before{content:"ⓘ  "}
+  .flow{line-height:1.6;margin-top:6px}
+
+  /* history */
+  .run{background:var(--card2);border-radius:14px;padding:11px 12px;margin-bottom:8px;border:1px solid var(--line)}
+  .run summary{display:flex;justify-content:space-between;gap:8px;font-weight:650;font-size:13.5px;cursor:pointer;list-style:none}
+  .run .st{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.7;border-left:2px solid var(--card3);padding-left:10px}
+  .run .st .ok{color:var(--ok)} .run .st .bad{color:var(--bad)}
+  .pill{font-size:11.5px;border-radius:999px;padding:3px 9px;background:#2a3140;color:var(--mute);white-space:nowrap}
+  .pill.ok{background:#153a2c;color:var(--ok)} .pill.bad{background:#3d1a20;color:#ff9aa5} .pill.run{background:#14304d;color:var(--accent)}
+
+  /* files */
+  .drop{border:1.5px dashed #ffffff26;border-radius:16px;padding:14px;text-align:center;color:var(--soft);font-size:13px;cursor:pointer;transition:.2s}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#3263ff12}
+  .drop b{display:block;color:var(--text);font-size:14.5px;margin-bottom:2px}
+  .up .bar{height:6px;border-radius:3px;background:var(--card3);overflow:hidden;margin-top:10px}
+  .up .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+  .up .msg{font-size:12.5px;color:var(--soft);margin-top:6px}
+  .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .file{background:var(--card2);border-radius:16px;overflow:hidden;border:1.5px solid var(--line);display:flex;flex-direction:column;transition:border-color .2s}
+  .file.sel{border-color:var(--sun1);box-shadow:0 0 0 3px #ff9a4d22}
+  .file .th{aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#2a3245,#141923);display:grid;place-items:center;position:relative}
+  .file .th img{width:82%;height:82%;object-fit:contain}
+  .file .badge{position:absolute;top:8px;left:8px;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:999px;
+               background:linear-gradient(135deg,var(--sun1),var(--sun2));color:#fff}
+  .file .meta{padding:9px 10px 10px;flex:1;display:flex;flex-direction:column;gap:5px}
+  .file .nm{font-weight:650;font-size:12.5px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .file .info{color:var(--mute);font-size:11.5px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+  .cdot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #ffffff33}
+  .file button{margin-top:auto;padding:8px;font-size:12.5px;border-radius:11px}
+
+  /* setup */
+  .checks div{font-size:13px;padding:6px 0;display:flex;gap:10px;align-items:flex-start}
+  .checks .ok{color:var(--ok)} .checks .bad{color:var(--warn)}
+  .note{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.5}
+
+  /* tab bar (phone) */
+  .tabbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:var(--tab);z-index:8;
+          display:flex;background:#151a25d9;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffffff14;border-radius:22px;
+          box-shadow:0 12px 30px #000a;padding:6px}
+  .tabbar button{flex:1;background:none;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+                 font-size:11px;color:var(--mute);padding:4px;box-shadow:none}
+  .tabbar button span{font-size:20px;line-height:1}
+  .tabbar button.on{background:#ffffff10;color:var(--text)}
+
+  .toast{position:fixed;left:50%;bottom:calc(var(--tab) + 26px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);opacity:0;
+         background:#262d3c;border:1px solid #ffffff1a;padding:11px 16px;border-radius:14px;font-size:14px;transition:.3s;max-width:90vw;z-index:9;pointer-events:none;
+         box-shadow:0 10px 30px #000a}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  @media (min-width:900px){.toast{bottom:24px}}
+</style>
+</head>
+<body class="t-print">
+<div class="wrap">
+  <div class="banner" id="banner" hidden>Preview build: every button sends real commands to the CC2.</div>
+
+  <header>
+    <img class="logo" src="/static/apple-touch-icon.png" alt="">
+    <div style="min-width:0">
+      <h1 id="name">CC2</h1>
+      <div class="sub"><span class="dot" id="dot"></span><span id="hsub">Connecting…</span></div>
+    </div>
+  </header>
+
+  <div class="cols">
+    <div class="col">
+      <section data-tab="print">
+        <div class="card hero">
+          <div class="cam">
+            <img id="cam" alt="">
+            <div class="off" id="camoff" hidden><img src="/static/printer.svg" alt=""><span id="camoffTxt"></span></div>
+            <div class="live"><span class="chip rec" id="camchip"><i></i>LIVE</span></div>
+          </div>
+          <div class="now">
+            <div class="nowtop">
+              <img class="nowthumb" id="nowThumb" alt="" hidden>
+              <div style="min-width:0">
+                <div class="st-main" id="state">–</div>
+                <div class="st-file" id="sfile"></div>
+              </div>
+              <div class="pctbig" id="pct"></div>
+            </div>
+            <div class="prog" id="progWrap"><i id="ring"></i></div>
+            <div class="eta"><span id="etaL"></span><span id="etaR"></span></div>
+            <div class="temps">
+              <div class="tile"><div class="k">🔥 Nozzle</div><div class="v" id="noz">–</div><div class="tbar"><i id="nozBar"></i></div></div>
+              <div class="tile"><div class="k">♨️ Bed</div><div class="v" id="bed">–</div><div class="tbar"><i id="bedBar"></i></div></div>
+              <div class="tile"><div class="k">⏳ Remaining</div><div class="v" id="rem">–</div><div class="tbar"><i id="remBar"></i></div></div>
+            </div>
+            <div class="btns">
+              <button id="bPause">⏸ Pause</button>
+              <button class="danger" id="bStop">■ Stop</button>
+            </div>
+            <button class="power" id="bPower">⏻ Turn printer off</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Canvas</h2>
+          <div class="trays" id="trays"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section data-tab="sched">
+        <div class="card sched">
+          <div class="shead">
+            <div>
+              <div class="lbl" id="schedTitle">⏰ Scheduled print</div>
+              <div class="big" id="bigTime">09:00</div>
+            </div>
+            <div class="tog" id="sEn" title="Enabled"></div>
+          </div>
+          <div id="nextRun"></div>
+          <div class="row"><label>Start time</label><input type="time" id="sTime"></div>
+          <div class="row" style="display:block">
+            <select id="sFile"><option value="">— Choose a file —</option></select>
+            <div class="chosen" id="chosen" hidden><img id="cThumb" alt=""><div style="min-width:0"><div id="cName" style="font-weight:650;font-size:14px"></div><div id="cInfo" class="st-file"></div></div></div>
+            <div id="slots" hidden></div>
+          </div>
+          <div class="row"><label>Plate side</label><div class="seg" id="sPlate"><button data-v="A">A</button><button data-v="B">B</button></div></div>
+          <div class="row"><label>Auto bed leveling</label><div class="tog" id="sLev"></div></div>
+          <div class="row"><label>🎬 Timelapse video<br><span class="hint">saved to the Mac when done</span></label><div class="tog" id="sTl"></div></div>
+          <div class="row"><label>🔌 Smart plug<br><span class="hint" id="plugHint"></span></label><div class="tog" id="sPlug"></div></div>
+          <div class="row" id="offRow"><label>Turn off when done and cooled</label><div class="tog" id="sOff"></div></div>
+          <details class="how"><summary>How it works</summary><div class="flow" id="flow"></div></details>
+          <div class="btns"><button class="sun" id="bNow">▶︎ Print now</button></div>
+        </div>
+
+        <div class="card">
+          <h2>Start history</h2>
+          <div id="runs"></div>
+        </div>
+
+        <div class="card" id="setup" hidden>
+          <h2>Setup <span style="text-transform:none;letter-spacing:0;font-weight:500">only on the Mac</span></h2>
+          <div class="checks" id="checks"></div>
+          <div class="btns"><button class="primary" id="bPhone">📱 Copy link for the phone</button></div>
+          <div class="note">Needs Tailscale (see the instructions). Paste it into Safari on the iPhone, then Share → Add to Home Screen.</div>
+        </div>
+      </section>
+
+      <section data-tab="files">
+        <div class="card">
+          <h2>Files on the printer <span id="fcount" style="letter-spacing:0"></span></h2>
+          <div class="up">
+            <div class="drop" id="bUp"><b>⬆️ Upload a file</b>.gcode or .3mf, sliced for the CC2</div>
+            <input type="file" id="upFile" accept=".gcode,.3mf" hidden>
+            <div id="upBox" hidden><div class="bar"><i id="upBar"></i></div><div class="msg" id="upMsg"></div></div>
+          </div>
+          <div class="files" id="files"></div>
+        </div>
+        <div class="card">
+          <h2>🎬 Timelapse videos <span style="text-transform:none;letter-spacing:0;font-weight:500">Movies › CC2 Timelapse</span></h2>
+          <div class="msg" id="vMsg"></div>
+          <div id="videos"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button data-t="print" class="on"><span>🖨️</span>Printer</button>
+  <button data-t="sched"><span>⏰</span>Schedule</button>
+  <button data-t="files"><span>📁</span>Files</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let S = null, sched = null, filesKey = "";
+const thumb = f => "/api/thumb?f=" + encodeURIComponent(f);
+const pretty = f => (f||"").replace(/^ECC2_0\.4_/, "").replace(/\.(gcode|3mf)$/, "").replace(/_Elegoo .*?_0\.2_[\dhms]+$/, "");
+const hm = s => { if (s == null) return "–"; s = Math.round(s); const h = Math.floor(s/3600), m = Math.round((s%3600)/60); return h ? `${h}h ${m}m` : `${m} min`; };
+const clock = d => d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", hour12:false});
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("show"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("show"),2600); }
+
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  return r.json();
+}
+
+// ---- tabs (phone) ----
+function setTab(t){
+  document.body.className = "t-" + t;
+  [...$("tabbar").children].forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  localStorage.setItem("cc2tab", t); scrollTo(0, 0);
+}
+$("tabbar").onclick = e => { const b = e.target.closest("button"); if (b) setTab(b.dataset.t); };
+setTab(localStorage.getItem("cc2tab") || "print");
+
+function renderVideos(){
+  const v = S.video || {}, list = S.videos || [];
+  $("vMsg").textContent = v.busy ? v.message : (v.waiting ? "The printer is still making a video…" : (v.message || ""));
+  const html = list.length ? list.map(x => `<div class="vid"><a href="/videos/${encodeURIComponent(x.file)}" target="_blank">▶︎ ${esc(x.file.replace(/\.[^.]+$/, ""))}</a><span>${(x.size/1048576).toFixed(1)} MB</span></div>`).join("")
+    : `<div class="note">Turn on “Timelapse video” in Schedule (or before Print now). When the print is done the video is downloaded here automatically.</div>`;
+  if ($("videos").innerHTML !== html) $("videos").innerHTML = html;
+}
+function render(){
+  renderVideos();
+  $("dot").classList.toggle("on", S.online);
+  const wasOff = !$("camoff").hidden;
+  // Right after the Mac server starts it needs a few seconds to reach the CC2: do not call that "off".
+  const off = !S.online && !(S.server_started && Date.now()/1000 - S.server_started < 45);
+  $("camoff").hidden = !off; $("camchip").hidden = off; $("camoffTxt").textContent = "Printer off";
+  if (wasOff && !off) camReconnect();   // printer came back: start the stream again
+  $("name").textContent = S.name || "CC2";
+  $("hsub").textContent = S.online ? S.state_text : "Offline";
+  $("banner").hidden = !S.preview;
+  const printing = S.state === 2;
+  const p = printing ? (S.progress||0) : 0;
+  $("ring").style.width = p + "%";
+  $("pct").innerHTML = printing ? `${p}<small>%</small>` : "";
+  $("state").textContent = !S.online ? "Offline" : printing ? (S.sub_text || "Printing") : S.state_text;
+  $("sfile").textContent = printing ? pretty(S.file) + (S.total_layer ? ` · layer ${S.layer}/${S.total_layer}` : "") :
+     (S.exceptions?.length ? "Error: " + S.exceptions.join(", ") : S.online ? "Ready to print" : (S.schedule?.use_plug ? "The plug may be off" : "Turn the printer on with its own switch"));
+  $("nowThumb").hidden = !(printing && S.file);
+  if (printing && S.file && $("nowThumb").dataset.f !== S.file){ $("nowThumb").dataset.f = S.file; $("nowThumb").src = thumb(S.file); }
+  $("progWrap").style.display = printing ? "" : "none";
+  if (printing && S.remaining != null){
+    $("etaL").textContent = `Elapsed ${hm(S.duration)}`;
+    $("etaR").textContent = `Done ≈ ${clock(new Date(Date.now() + S.remaining*1000))}`;
+  } else { $("etaL").textContent = ""; $("etaR").textContent = ""; }
+  const t = o => o?.temperature != null ? `${Math.round(o.temperature)}°<small>${o.target ? "target " + o.target + "°" : "off"}</small>` : "–";
+  const bar = (o, max) => o?.temperature != null ? Math.min(100, 100 * o.temperature / (o.target || max)) : 0;
+  $("noz").innerHTML = t(S.nozzle); $("bed").innerHTML = t(S.bed);
+  $("nozBar").style.width = bar(S.nozzle, 300) + "%"; $("bedBar").style.width = bar(S.bed, 110) + "%";
+  $("rem").textContent = printing ? hm(S.remaining) : "–";
+  $("remBar").style.width = p + "%";
+  const paused = [2502,2505].includes(S.sub);
+  $("bPause").textContent = paused ? "▶︎ Resume" : "⏸ Pause";
+  $("bPause").disabled = $("bStop").disabled = !printing;
+  if (!powerBusy) {
+    $("bPower").textContent = S.online ? "⏻ Turn printer off" : "⏻ Turn printer on";
+    $("bPower").classList.toggle("on", !S.online);
+  }
+  renderSched(); renderRuns(); renderNext(); renderSetup(); renderUpload();
+
+  const cl = (S.canvas?.canvas_list||[])[0];
+  $("trays").innerHTML = (cl?.tray_list||[]).map(tr => `
+    <div class="tray ${S.canvas.active_tray_id===tr.tray_id?"active":""}">
+      <div class="spool" style="background:${esc(tr.filament_color||"#333")}"></div>
+      <div class="n">Slot ${tr.tray_id+1}</div><div class="t">${esc(tr.filament_name||"—")}</div>
+    </div>`).join("") || `<div class="st-file">No Canvas found</div>`;
+
+  const key = S.files.map(f=>f.filename).join("|");
+  if (key !== filesKey){
+    filesKey = key;
+    $("fcount").textContent = S.files.length;
+    $("files").innerHTML = S.files.map(f => `
+      <div class="file" data-f="${encodeURIComponent(f.filename)}">
+        <div class="th"><img loading="lazy" src="${thumb(f.filename)}" alt=""><span class="badge" hidden>⏰ Scheduled</span></div>
+        <div class="meta"><div class="nm">${esc(pretty(f.filename))}</div>
+          <div class="info">${hm(f.print_time)} · ${(f.total_filament_used||0).toFixed(1)} g
+            ${(f.color_map||[]).map(c=>`<span class="cdot" style="background:${esc(c.color)}"></span>`).join("")}</div>
+          <button data-act="pick">⏰ Schedule</button></div>
+      </div>`).join("");
+    $("sFile").innerHTML = `<option value="">— Choose a file —</option>` +
+      S.files.map(f=>`<option value="${esc(f.filename)}">${esc(pretty(f.filename))} (${hm(f.print_time)})</option>`).join("");
+    renderSched();
+  }
+}
+
+function renderSetup(){
+  $("setup").hidden = !S.local;
+  if (!S.local) return;
+  $("bPhone").disabled = !S.phone_url;
+  const has = n => (S.shortcuts||[]).includes(n);
+  const row = (ok, txt) => `<div><span class="${ok?"ok":"bad"}">${ok?"✓":"!"}</span><span>${txt}</span></div>`;
+  $("checks").innerHTML = [
+    row(S.online, S.online ? "The CC2 is connected (LAN Only)" : "The CC2 does not answer: is it on and in LAN Only mode?"),
+    ...(!S.schedule?.use_plug ? [row(true, "Smart plug setting is off: you turn the printer on and off yourself")] : [
+    row(has(S.power_shortcut), has(S.power_shortcut) ? `Shortcut “${S.power_shortcut}” found: the Mac turns the plug on` : `No Shortcut “${S.power_shortcut}”: the plug will not turn on by itself`),
+    row(has(S.off_shortcut), has(S.off_shortcut) ? `Shortcut “${S.off_shortcut}” found: turns off after the print` : `No Shortcut “${S.off_shortcut}”: it will not turn off after the print`)]),
+    row(S.on_ac, S.on_ac ? "The Mac is on its charger" : "The Mac is not on its charger, so it may sleep"),
+    row(true, S.awake ? "The Mac stays awake now (something is scheduled or printing): keep the lid open" : "Nothing scheduled or printing: the Mac may sleep as usual"),
+  ].join("");
+}
+
+function renderRuns(){
+  const R = S.runs || [];
+  const open = new Set([...document.querySelectorAll("#runs details[open]")].map(d => d.dataset.id));
+  $("runs").innerHTML = R.length ? R.map((r, i) => {
+    const cls = r.result==="ok" ? "ok" : r.result==="running" ? "run" : r.result==="skipped" ? "" : "bad";
+    const lbl = r.result==="ok" ? (r.reason==="Power off" ? "Done" : "Started") : r.result==="running" ? "In progress…" : r.result==="skipped" ? "Skipped" : "Failed";
+    const isOpen = open.has(String(r.id)) || (i === 0 && r.result === "running");
+    return `<details class="run" data-id="${r.id}" ${isOpen?"open":""}><summary><span>${esc(r.when)} · ${esc(r.reason)}</span><span class="pill ${cls}">${lbl}</span></summary>
+      <div class="st">${r.steps.map(x=>`<div><span class="${x.ok===true?"ok":x.ok===false?"bad":""}">${x.ok===true?"✓":x.ok===false?"✗":"·"}</span> ${esc(x.t)} ${esc(x.msg.replace(/ECC2_0\.4_|_Elegoo [^·]*?\.gcode/g,""))}</div>`).join("")}</div></details>`;
+  }).join("") : `<div class="st-file">No starts yet.</div>`;
+}
+
+function renderNext(){
+  const s = S.schedule || sched;
+  const tm = s?.time || "09:00";
+  $("schedTitle").textContent = "⏰ Scheduled print";
+  $("bigTime").textContent = tm;
+  const today = new Date().toLocaleDateString("sv");
+  let txt = "Off: nothing will start.";
+  if (s?.enabled && s?.file){
+    const [h, m] = tm.split(":").map(Number); const due = new Date(); due.setHours(h, m, 0, 0);
+    if (s.last_run === today || due < new Date()) due.setDate(due.getDate() + 1);
+    const mins = Math.round((due - new Date())/60000);
+    txt = `On · ${due.getDate() === new Date().getDate() ? "today" : "tomorrow"} at ${tm} · in ${mins >= 60 ? Math.floor(mins/60) + "h " : ""}${mins%60}m`;
+  } else if (s?.enabled) txt = "On, but no file chosen.";
+  if (s?.enabled && s?.file && !s.use_plug)
+    txt += S.online ? " · Leave the printer on until then." : " · ⚠️ The printer is off: turn it on yourself before then.";
+  $("nextRun").textContent = txt;
+  if (!s?.use_plug) $("flow").textContent = `Without a smart plug: turn the printer on yourself, any time before ${tm}, and leave it on. At ${tm} the Mac checks that the CC2 is idle with no error and sends start. It then watches heating, homing and leveling: if a step fails (e.g. leveling), it clears the error with stop and starts again up to 2 more times. Afterwards the schedule switches itself off. The printer stays on after the print until you turn it off.`;
+  else $("flow").textContent = `At ${tm} the Mac turns the plug on with the Shortcut “${S.power_shortcut}” (or the iPhone does), waits for the CC2 to boot, checks that it is idle with no error and sends start. It then watches heating, homing and leveling: if a step fails (e.g. leveling), it clears the error with stop or, if needed, by turning the plug off and on, and starts again up to 2 more times. Afterwards the schedule switches itself off. When the print is done and cooled, “${S.off_shortcut}” turns the plug off.`;
+}
+
+function renderSched(){
+  if (!sched) return;
+  if (document.activeElement !== $("sTime")) $("sTime").value = sched.time || "09:00";
+  $("sEn").classList.toggle("on", !!sched.enabled);
+  $("sLev").classList.toggle("on", sched.leveling !== false);
+  $("sOff").classList.toggle("on", sched.auto_off !== false);
+  $("sPlug").classList.toggle("on", !!sched.use_plug);
+  $("plugHint").textContent = sched.use_plug ? "the Mac turns the printer on and off" : "off: you turn the printer on yourself";
+  $("offRow").hidden = !sched.use_plug; $("bPower").hidden = !sched.use_plug;
+  $("sTl").classList.toggle("on", !!sched.timelapse);
+  $("sFile").value = sched.file || "";
+  [...$("sPlate").children].forEach(b => b.classList.toggle("on", b.dataset.v === (sched.plate||"A")));
+  const f = S?.files.find(x => x.filename === sched.file);
+  $("chosen").hidden = !f;
+  if (f){ if ($("cThumb").dataset.f !== f.filename){ $("cThumb").dataset.f = f.filename; $("cThumb").src = thumb(f.filename); }
+          $("cName").textContent = pretty(f.filename);
+          $("cInfo").textContent = `${hm(f.print_time)} · ${(f.total_filament_used||0).toFixed(1)} g`; }
+  renderSlots(f);
+  document.querySelectorAll(".file").forEach(el => {
+    const on = decodeURIComponent(el.dataset.f) === sched.file;
+    el.classList.toggle("sel", on); const b = el.querySelector(".badge"); b.hidden = !on; b.textContent = sched.enabled ? "⏰ Scheduled" : "Selected";
+  });
+}
+
+// Which Canvas slot feeds each colour of the chosen file. Default = closest colour (same rule as the Mac);
+// a choice made here is saved per file in schedule.slots and used by the schedule and by Print now.
+function rgb(h){ h = (h||"#000000").replace("#",""); return [0,2,4].map(i => parseInt(h.substr(i,2),16)||0); }
+function closestTray(col, trays){
+  const c = rgb(col); let best = null, bd = 1e9;
+  for (const tr of trays){ const d = rgb(tr.filament_color).reduce((s,v,i)=>s+(v-c[i])**2,0); if (d < bd){ bd = d; best = tr; } }
+  return best;
+}
+function renderSlots(f){
+  const box = $("slots"), cm = f?.color_map || [];
+  const trays = ((S?.canvas?.canvas_list||[])[0]?.tray_list) || [];
+  if (!f || !cm.length || !trays.length){ box.hidden = true; box.innerHTML = ""; return; }
+  if (box.contains(document.activeElement)) return;   // do not rebuild while a picker is open
+  const chosen = (sched.slots||{})[f.filename] || {};
+  const html = cm.map(c => {
+    const auto = closestTray(c.color, trays), sel = chosen[c.t] ?? auto?.tray_id;
+    const opts = trays.map(tr => `<option value="${tr.tray_id}" ${tr.tray_id===sel?"selected":""}>Slot ${tr.tray_id+1} · ${esc(tr.filament_name||"empty")} ${tr.tray_id===auto?.tray_id?"(match)":""}</option>`).join("");
+    return `<div class="slotrow"><span class="sw" style="background:${esc(c.color)}"></span><span class="lbl">Colour ${c.t+1}</span><span class="arrow">→</span>
+      <span class="sw" style="background:${esc((trays.find(t=>t.tray_id===sel)||{}).filament_color||"#333")}"></span>
+      <select data-t="${c.t}">${opts}</select></div>`;
+  }).join("");
+  if (box.dataset.h !== html){ box.dataset.h = html; box.innerHTML = html; }
+  box.hidden = false;
+}
+$("slots").addEventListener("change", e => {
+  const s = e.target; if (s.tagName !== "SELECT" || !sched.file) return;
+  const all = Object.assign({}, sched.slots||{}); const mine = Object.assign({}, all[sched.file]||{});
+  mine[s.dataset.t] = +s.value; all[sched.file] = mine; s.blur(); save({slots: all});
+});
+
+async function save(patch){
+  const r = await api("/api/schedule", patch); sched = r.schedule; if (S) S.schedule = sched; renderSched(); S && renderNext();
+  toast(sched.enabled && sched.file ? "Saved: " + pretty(sched.file) : "Saved");
+}
+
+async function poll(){
+  try{
+    S = await api("/api/state");
+    if (srvStart && S.server_started && S.server_started !== srvStart) camReconnect();
+    srvStart = S.server_started || srvStart;
+    sched = S.schedule;
+    render();
+  }catch(e){ $("hsub").textContent = "The Mac does not answer"; $("dot").classList.remove("on"); srvStart = -1; }
+}
+
+$("sEn").onclick = () => save({enabled: !sched.enabled});
+$("sLev").onclick = () => save({leveling: sched.leveling === false});
+$("sOff").onclick = () => save({auto_off: sched.auto_off === false});
+$("sPlug").onclick = () => save({use_plug: !sched.use_plug});
+$("sTl").onclick = () => save({timelapse: !sched.timelapse});
+$("bPhone").onclick = () => {
+  if (!S.phone_url) return toast("Tailscale is not connected on the Mac");
+  navigator.clipboard.writeText(S.phone_url); toast("Copied: paste it into Safari on the iPhone");
+};
+$("sFile").onchange = e => save({file: e.target.value, enabled: !!e.target.value || sched.enabled});
+$("sPlate").onclick = e => e.target.dataset.v && save({plate: e.target.dataset.v});
+$("files").onclick = e => {
+  const el = e.target.closest(".file");
+  if (e.target.dataset.act==="pick" && el){ save({file: decodeURIComponent(el.dataset.f), enabled: true}); if (innerWidth < 900) setTab("sched"); }
+};
+$("bPause").onclick = async () => { const paused = [2502,2505].includes(S.sub); const r = await api(paused ? "/api/resume" : "/api/pause", {}); toast(r.message || "OK"); };
+let powerBusy = false;
+$("bPower").onclick = async () => {
+  const on = !S.online;
+  if (!on && (S.state === 2 || S.running)) return toast("It is printing: stop the print first.");
+  if (!confirm(on ? "Turn the printer on?" : "Turn the printer off?")) return;
+  if (!confirm(on ? "Sure? The plug will be switched on." :
+      "Sure? The plug will be switched off now" + ((S.nozzle && S.nozzle.temperature > 60) ? " — the nozzle is still hot (" + Math.round(S.nozzle.temperature) + "°)." : "."))) return;
+  powerBusy = true; $("bPower").disabled = true; $("bPower").textContent = on ? "Turning on…" : "Turning off…";
+  try { const r = await api("/api/power", {on}); toast(r.message || "OK"); }
+  finally { setTimeout(() => { powerBusy = false; $("bPower").disabled = false; }, 20000); }
+};
+$("bStop").onclick = async () => { if (!confirm("Stop the print?")) return; const r = await api("/api/stop", {}); toast(r.message || "OK"); };
+$("bNow").onclick = async () => {
+  if (!sched.file) return toast("Choose a file first");
+  if (!confirm(`Start “${pretty(sched.file)}” now?\nMake sure the plate is empty.`)) return;
+  const r = await api("/api/start", {file: sched.file, plate: sched.plate, leveling: sched.leveling, timelapse: !!sched.timelapse});
+  toast(r.message || "OK");
+};
+
+// ---- upload: phone/Mac → this server (browser progress), then server → CC2 (progress from /api/state) ----
+let localUp = null;
+const mb = n => (n/1048576).toFixed(1) + " MB";
+function showUp(pct, msg){ $("upBox").hidden = false; $("upBar").style.width = pct + "%"; $("upMsg").textContent = msg; }
+function renderUpload(){
+  if (localUp) return;
+  const u = S.upload || {};
+  if (!u.stage) return;
+  if ((u.stage === "done" || u.stage === "error") && u.at && Date.now()/1000 - u.at > 120){ $("upBox").hidden = true; return; }
+  if (u.stage === "receiving") showUp(0, `Receiving ${u.name}…`);
+  else if (u.stage === "printer") showUp(Math.round(100*u.sent/u.total), `Sending to the CC2: ${mb(u.sent)} / ${mb(u.total)}` + (u.message ? " · " + u.message : ""));
+  else if (u.stage === "done") showUp(100, u.message + " ✓");
+  else if (u.stage === "error") showUp(0, u.message);
+}
+function sendFile(f){
+  if (!f) return;
+  if (!/\.(gcode|3mf)$/i.test(f.name)) return toast("Only .gcode or .3mf files");
+  if (localUp) return toast("An upload is already running");
+  const x = new XMLHttpRequest();
+  localUp = f.name;
+  x.open("POST", "/api/upload?name=" + encodeURIComponent(f.name));
+  x.upload.onprogress = e => e.lengthComputable && showUp(Math.round(100*e.loaded/e.total), `Uploading to the Mac: ${mb(e.loaded)} / ${mb(e.total)}`);
+  x.onloadend = () => {
+    localUp = null;
+    let d = {}; try { d = JSON.parse(x.responseText); } catch(e){}
+    if (x.status !== 200) { showUp(0, d.message || "Upload failed"); toast(d.message || "Upload failed"); }
+    else toast(d.message || "Received");
+  };
+  x.send(f);
+}
+$("bUp").onclick = () => $("upFile").click();
+$("upFile").onchange = () => { const f = $("upFile").files[0]; $("upFile").value = ""; sendFile(f); };
+["dragover","dragenter"].forEach(ev => $("bUp").addEventListener(ev, e => { e.preventDefault(); $("bUp").classList.add("over"); }));
+["dragleave","drop"].forEach(ev => $("bUp").addEventListener(ev, e => { e.preventDefault(); $("bUp").classList.remove("over"); }));
+$("bUp").addEventListener("drop", e => sendFile(e.dataTransfer.files[0]));
+$("sTime").onchange = e => save({time: e.target.value});
+setInterval(() => S && renderNext(), 15000);
+
+const cam = $("cam");
+// The camera picture is a never-ending MJPEG stream. It can die silently (the Mac server restarted, the phone
+// put the page in the background, Wi-Fi changed): Safari then shows nothing and fires no event we can trust.
+// So: reconnect when the page comes back to the front, when the server restarted, after an error, and
+// every 10 minutes. The CC2 photo is shown only when the printer itself is offline (from /api/state).
+function camReconnect(){ cam.src = "/camera?" + Date.now(); }
+cam.onerror = () => { if (S && S.online) setTimeout(camReconnect, 4000); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) camReconnect(); });
+addEventListener("pageshow", e => { if (e.persisted) camReconnect(); });
+setInterval(() => { if (!document.hidden) camReconnect(); }, 10 * 60 * 1000);
+let srvStart = null;
+cam.src = "/camera";
+
+poll(); setInterval(poll, 3000);
+</script>
+</body>
+</html>
