@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scheduled Print for CC2: instructions</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1b2130;--mute:#566076;--line:#dfe3ec;--box:#f4f6fb;--warn:#fff4e0;--warnline:#e59a2c}
+@media (prefers-color-scheme:dark){:root{--bg:#10141d;--fg:#e8ecf5;--mute:#a3adc2;--line:#2b3346;--box:#1a2030;--warn:#33270f;--warnline:#c98a2a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:21px;margin:38px 0 8px;padding-top:18px;border-top:1px solid var(--line)}h3{font-size:16px;margin:20px 0 4px}
+code{background:var(--box);padding:1px 5px;border-radius:5px;font-size:14px}pre{background:var(--box);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
+li{margin:5px 0}.warn{background:var(--warn);border:1px solid var(--warnline);border-radius:10px;padding:12px 16px;margin:20px 0}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+</style></head><body><main>
+<h1>Scheduled Print for CC2</h1>
+<p>Starts a print on your <b>Elegoo Centauri Carbon 2 (CC2)</b> at the time you choose, using a file that is already on the printer. You control it from a page on your Mac, and from your phone if you want. It works in two ways: you turn the printer on yourself, even hours earlier, or a smart plug turns it on and off for you.</p>
+
+<div class="warn"><b>Before you use it</b>
+<ul>
+<li>The app starts a hot machine while you may be asleep or away. Use it at your own risk, with a smoke alarm nearby, and follow the printer maker's advice about unattended printing.</li>
+<li><b>The plate must be empty</b> before every scheduled print. The app cannot see whether it is.</li>
+<li>This is a hobby project, not made or supported by Elegoo. It comes with no warranty. A printer firmware update may stop it working.</li>
+</ul></div>
+
+<h2>What you need</h2>
+<ul>
+<li>A Mac that stays <b>on its charger with the lid open</b> until the print starts. The display may turn off.</li>
+<li>A Centauri Carbon 2 on the same network. Other printers do not work.</li>
+<li>The printer in <b>LAN Only mode</b>. In this mode Elegoo's cloud and phone app do not reach the printer.</li>
+<li>Optional: a HomeKit smart plug that is rated for the printer's power. Without one, you turn the printer on yourself.</li>
+</ul>
+
+<h2>1. Get three things from the printer</h2>
+<p>Turn on LAN Only mode in the printer's network settings. Then write down, from the printer's screen:</p>
+<ul><li>its <b>IP address</b>, for example <code>192.168.1.50</code></li><li>its <b>serial number</b></li><li>the <b>access code</b></li></ul>
+<p>In your router's settings, reserve that IP address for the printer. Otherwise it can change, and the app will lose the printer.</p>
+
+<h2>2. Install</h2>
+<ol>
+<li>Unzip the download.</li>
+<li>Close ElegooSlicer. The printer accepts only a few connections at once.</li>
+<li>Open <b>Terminal</b> (press ⌘ Space, type Terminal, press Return).</li>
+<li>Type <code>bash</code> and a space, drag the file <b>install.sh</b> into the Terminal window, and press Return.</li>
+<li>Answer the questions. The access code does not show while you type it.</li>
+<li>If macOS asks to find devices on your local network, press <b>Allow</b>.</li>
+</ol>
+<p>If the installer says that Python is missing, run <code>xcode-select --install</code>, wait until it finishes, and start step 4 again.</p>
+<p>The page opens at <code>http://127.0.0.1:8767/</code>. Bookmark it. The app is installed in the folder <b>Scheduled Print for CC2</b> in your home folder, and starts by itself when you log in. You can delete the download.</p>
+
+<h2>3. Choose how the printer turns on</h2>
+<p>There are two ways. Choose with the <b>🔌 Smart plug</b> switch, in the Schedule part of the page.</p>
+<table><tr><th></th><th>Without a smart plug</th><th>With a smart plug</th></tr>
+<tr><td>“Smart plug” switch</td><td><b>Off</b> (this is how it comes)</td><td><b>On</b></td></tr>
+<tr><td>Before the print</td><td>You turn the printer on, even many hours earlier, and leave it on</td><td>The Mac turns it on at the set time</td></tr>
+<tr><td>After the print</td><td>The printer stays on until you turn it off</td><td>The Mac can turn it off once it has cooled</td></tr>
+<tr><td>Extra setup</td><td>None</td><td>A HomeKit plug and two shortcuts</td></tr></table>
+
+<h3>Without a smart plug: step by step</h3>
+<p>Example: you go to bed at 23:00 and want the print to start at 07:30.</p>
+<ol>
+<li>On the page, check that <b>Smart plug</b> is <b>off</b>.</li>
+<li>Turn the printer on with its own switch. Wait until the page shows <b>Idle</b>.</li>
+<li>Empty the plate, and check that the filament is loaded.</li>
+<li>Choose the file, set the time to 07:30, choose the plate side, and turn the schedule <b>on</b>.</li>
+<li>Read the line under the time. It must say “On”, the right day and time, and “Leave the printer on until then”. If it says that the printer is off, turn it on.</li>
+<li>Close ElegooSlicer. Leave the Mac on its charger with the lid open.</li>
+<li>Leave the printer on and idle. The app sends nothing that heats it while it waits. At 07:30 the app sends the start, and the printer heats, levels and prints.</li>
+<li>When the print is done, let the printer cool and turn it off yourself.</li>
+</ol>
+<p><b>If you forget to turn the printer on:</b> the app keeps trying for about 2 hours after the set time. If you turn the printer on in that time, <b>the print starts as soon as it connects</b>, so check the plate first. After that, the schedule stays on for the same time the next day. If you do not want that, turn it off on the page.</p>
+<p><b>To cancel:</b> turn the schedule off, or change its time or file. This also cancels a start that is still waiting for the printer. Once the printer has begun, use <b>Stop</b>.</p>
+<p><b>If the start fails</b> and the error does not clear, the app cannot turn the printer off and on by itself. Look at the printer's screen.</p>
+
+<h3>With a HomeKit smart plug: step by step</h3>
+<ol>
+<li>Add the plug to the <b>Home</b> app and check that it is rated for the printer's power.</li>
+<li>Open the <b>Shortcuts</b> app on the Mac and make two shortcuts. The names must be exactly these:
+<table><tr><th>Name</th><th>What it does</th></tr>
+<tr><td><b>CC2 On</b></td><td>Home action: turn the printer's plug <b>on</b></td></tr>
+<tr><td><b>CC2 Off</b></td><td>Home action: turn the printer's plug <b>off</b></td></tr></table></li>
+<li>Run each one once by hand, with the printer idle and cool, and allow what macOS asks.</li>
+<li>Leave the printer's own switch on, so that it starts when the plug turns on.</li>
+<li>On the page, turn <b>Smart plug</b> on. A power button and “Turn off when done and cooled” appear.</li>
+</ol>
+<p>With “Turn off when done and cooled” on, the app cuts the power after <b>every</b> print, also those you start on the printer. It waits until the nozzle is at 50° or less and the bed at 40° or less.</p>
+
+<h2>4. Schedule a print</h2>
+<ol>
+<li>Put the sliced file on the printer: <b>Files → Upload a file</b>, or send it from ElegooSlicer.</li>
+<li>Choose the file and the time. If the time has already passed today, the print is for tomorrow.</li>
+<li>Choose the <b>plate side</b>, A or B, to match the side that faces up.</li>
+<li>If you have a Canvas, check which slot is used for each colour. The app picks the closest colour by itself.</li>
+<li>Turn the schedule on, empty the plate, and close ElegooSlicer.</li>
+<li>Without a smart plug, turn the printer on and leave it on.</li>
+</ol>
+<p>Each schedule runs once and then turns itself off. If the start fails, for example at leveling, the app clears the error and tries again, up to 3 attempts. “Start history” shows what happened.</p>
+<p><b>Try it the first time while you are next to the printer</b>, with a small file and a time a few minutes ahead.</p>
+
+<h3>Timelapse</h3>
+<p>Turn on “Timelapse video”. After the print, the video is saved on the Mac in <b>Movies › CC2 Timelapse</b>.</p>
+
+<h2>5. Phone (optional)</h2>
+<p>The page is private to your Mac. To open it from your phone, use <b>Tailscale</b>, a private network between your own devices:</p>
+<ol>
+<li>Install Tailscale on the Mac and the phone, and sign in with the same account on both.</li>
+<li>In Terminal on the Mac, run:
+<pre><code>/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg 8767</code></pre>
+If it shows a link to enable HTTPS, open the link, accept, and run it again.</li>
+<li>On the Mac's page, press <b>Setup → Copy link for the phone</b>, and open that link on the phone. On an iPhone, Share → Add to Home Screen gives you an icon.</li>
+</ol>
+<div class="warn"><b>The page has no password.</b> Everyone in your Tailscale network can control the printer. Never use <code>tailscale funnel</code> or router port forwarding for it: anyone on the internet could then start a print.</div>
+
+<h2>If something is wrong</h2>
+<table>
+<tr><th>What you see</th><th>What to do</th></tr>
+<tr><td>Offline, but the printer is on</td><td>Close every ElegooSlicer window. Check LAN Only mode and the IP address. In System Settings → Privacy &amp; Security → Local Network, turn on <b>Scheduled Print Service</b> (it may show as Python).</td></tr>
+<tr><td>You changed the access code or the IP address</td><td>Run <code>install.sh</code> again and type the new details. Your schedule and history stay.</td></tr>
+<tr><td>The print did not start</td><td>Read “Start history”. Check that the Mac was on its charger with the lid open, and that ElegooSlicer was closed. Without a smart plug, check that the printer was on.</td></tr>
+<tr><td>The page does not open</td><td>Wait 2 minutes, because the app restarts by itself. The log is in <code>~/Library/Logs/Scheduled Print for CC2.log</code>.</td></tr>
+</table>
+
+<h2>Your data</h2>
+<p>Everything stays on your Mac. The app talks only to your printer. The access code is stored as plain text in <code>access_code.txt</code>, in a file only your user can read. <b>Do not share the installed “Scheduled Print for CC2” folder</b>: it contains your access code, serial number and print history. To give the app to someone else, share the original download.</p>
+
+<h2>Uninstall</h2>
+<p>In Terminal, type <code>bash</code> and a space, drag <b>uninstall.sh</b> into the window and press Return. The app goes to the Trash. Your videos stay.</p>
+</main></body></html>
